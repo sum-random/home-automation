@@ -167,6 +167,7 @@ def setscheddetail():
                                                 lightcode = requestobj['lightcode'],
                                                 month = requestobj['month'],
                                                 day = requestobj['day'],
+                                                weekday = requestobj['weekday'],
                                                 on_time = requestobj['on_time'],
                                                 off_time = requestobj['off_time'],
                                                 is_new = requestobj['new_item'])

@@ -16,7 +16,6 @@ from config import config
 # Define some consts
 CONFIG=config()
 LOCKFILE = CONFIG['path']['lockfile']
-HOUSECODE = '-c I'
 
 class lockobject():
     _lockfile = False
@@ -103,14 +102,15 @@ def get_light_state_ids(light=-1):
 def get_light_schedule_detail(id):
     return db.get_light_schedule_detail(id)
 
-def set_light_schedule_detail(id, hhcode, lightcode, month, day, on_time, off_time, is_new):
-    return db.set_light_schedule_detail(id, hhcode, lightcode, month, day, on_time, off_time, is_new)
+def set_light_schedule_detail(id, hhcode, lightcode, month, day, weekday, on_time, off_time, is_new):
+    return db.set_light_schedule_detail(id, hhcode, lightcode, month, day, weekday, on_time, off_time, is_new)
 
 def delete_light_schedule_detail(id):
     return db.delete_light_schedule_detail(id)
 
 def date_match(light_schedule):
     month = False
+    weekday = False
     day = False
     hour = False
     monthmatch = light_schedule['monthmatch']
@@ -129,6 +129,22 @@ def date_match(light_schedule):
     except Exception as ex:
         logit("Unable to parse month match {} {}".format(monthmatch, ex))
         month = False
+    weekdaymatch = light_schedule['weekdaymatch']
+    try:
+        if weekdaymatch == '*':
+            weekday = True
+        else:
+            for dayset in weekdaymatch.split(','):
+                if '-' in dayset:
+                    (first, last) = dayset.split('-')
+                    if int(first) <= datetime.datetime.now().weekday() and int(last) >= datetime.datetime.now().weekday():
+                        weekday = True
+                else:
+                    if int(dayset) == datetime.datetime.now().weekday():
+                        weekday = True
+    except Exception as ex:
+        logit("Unable to parse weekday match {} because {}".format(weekdaymatch, ex))
+        weekday = False
     daymatch = light_schedule['daymatch']
     try:
         if daymatch == '*':
@@ -137,13 +153,13 @@ def date_match(light_schedule):
             for dayset in daymatch.split(','):
                 if '-' in dayset:
                     (first, last) = dayset.split('-')
-                    if int(first) <= datetime.datetime.now().weekday() and int(last) >= datetime.datetime.now().weekday():
+                    if int(first) <= datetime.datetime.now().day and int(last) >= datetime.datetime.now().day:
                         day = True
                 else:
-                    if int(dayset) == datetime.datetime.now().weekday():
+                    if int(dayset) == datetime.datetime.now().day:
                         day = True
     except Exception as ex:
-        logit("Unable to parse day match {} because {}".format(daymatch, ex))
+        logit("Unable to parse date match {} because {}".format(daymatch, ex))
         day = False
     try:
         curtime = datetime.datetime.now().strftime('%H%M')
@@ -154,7 +170,7 @@ def date_match(light_schedule):
         hour = False
     override = get_light_state(light_schedule['lightcode']) 
     if re.match('Auto',override):
-        return month and day and hour
+        return month and weekday and day and hour
     else:
         return re.match('On',override)
 
@@ -162,6 +178,7 @@ def lightsched(cgi_options):
     retval = []
     monthmatch = '*'
     daymatch = '*'
+    weekdaymatch = '*'
     turnon = 'HHMM'
     turnoff = 'HHMM'
     pickalight = -1
@@ -172,6 +189,8 @@ def lightsched(cgi_options):
             monthmatch = cgi_options['MONTHMATCH']
         if 'DAYMATCH' in cgi_options:
             daymatch = cgi_options['DAYMATCH']
+        if 'WEEKDAYMATCH' in cgi_options:
+            weekdaymatch = cgi_options['WEEKDAYMATCH']
         if 'TURNON' in cgi_options:
             turnon = cgi_options['TURNON']
         if 'TURNOFF' in cgi_options:
@@ -183,7 +202,7 @@ def lightsched(cgi_options):
                 retval.append("{} is not a valid month spec".format(monthmatch))
             nextlight = pickalight
             if valid:
-                result = db.set_light_schedule_detail(id=False, hhcode='I', lightcode=nextlight, month=monthmatch, day=daymatch, on_time=turnon, off_time=turnoff, is_new=True)
+                result = db.set_light_schedule_detail(id=False, hhcode='I', lightcode=nextlight, month=monthmatch, day=daymatch, weekday=weekdaymatch, on_time=turnon, off_time=turnoff, is_new=True)
                 retval.append("Added new item to schedule {}<BR>".format(result))
     retval.append("<HR/><FORM METHOD=POST><SELECT NAME='PICKALIGHT' ID='PICKALIGHT' onChange='showOneLightSchedule();'>")
     retval.append("<OPTION VALUE='-1'>Choose a light</OPTION>")
@@ -201,6 +220,7 @@ def lightsched(cgi_options):
     retval.append('<TABLE>')
     retval.append('<TR><TH>Month</TH><TD CLASS="borderless"><INPUT TYPE=TEXT ID=MONTHMATCH VALUE={} onChange="showNewButton();"></TD></TR>'.format(monthmatch))
     retval.append('<TR><TH>Day</TH><TD CLASS="borderless"><INPUT TYPE=TEXT ID=DAYMATCH VALUE={} onChange="showNewButton();"></TD></TR>'.format(daymatch))
+    retval.append('<TR><TH>Weekday</TH><TD CLASS="borderless"><INPUT TYPE=TEXT ID=WEEKDAYMATCH VALUE={} onChange="showNewButton();"></TD></TR>'.format(weekdaymatch))
     retval.append('<TR><TH>Time On</TH><TD CLASS="borderless"><INPUT TYPE=TEXT ID=TURNON VALUE={} onChange="showNewButton();"></TD></TR>'.format(turnon))
     retval.append('<TR><TH>Time Off</TH><TD CLASS="borderless"><INPUT TYPE=TEXT ID=TURNOFF VALUE={} onChange="showNewButton();"></TD></TR>'.format(turnoff))
     retval.append('</TABLE>')

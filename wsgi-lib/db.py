@@ -282,15 +282,16 @@ def get_desired_light_states(light):
     else:
         where = f" WHERE lightcode={light}"
     if cursor.execute(f"""
-SELECT id, lightcode, monthmatch, daymatch, turnon, turnoff, hhcode
+SELECT id, lightcode, monthmatch, daymatch, weekdaymatch, turnon, turnoff, hhcode
 FROM lightschedule{where}"""):
         for nextrow in cursor.fetchall():
             retval.append({"id":f"{nextrow[0]}",
                            "Housecode":f"{nextrow[6]}",
                            "Month":f"{nextrow[2]}",
                            "Day":f"{nextrow[3]}",
-                           "TurnOn":f"{nextrow[4]}",
-                           "TurnOff":f"{nextrow[5]}"})
+                           "Weekday":f"{nextrow[4]}",
+                           "TurnOn":f"{nextrow[5]}",
+                           "TurnOff":f"{nextrow[6]}"})
     logit(f"{retval}")
     cursor.close()
     connection.close()
@@ -302,7 +303,7 @@ def get_light_schedule_detail(lightid):
     connection = open_sql_connection()
     cursor = connection.cursor()
     if cursor.execute(f"""
-SELECT id, lightcode, monthmatch, daymatch, turnon, turnoff, hhcode
+SELECT id, lightcode, monthmatch, daymatch, weekdaymatch, turnon, turnoff, hhcode
 FROM lightschedule
 WHERE id={lightid}"""):
         for nextrow in cursor.fetchall():
@@ -310,25 +311,26 @@ WHERE id={lightid}"""):
                       'lightcode': nextrow[1],\
                       'monthmatch': nextrow[2],\
                       'daymatch': nextrow[3],\
-                      'turnon': nextrow[4],\
-                      'turnoff': nextrow[5],\
-                      'hhcode': nextrow[6]}
+                      'weekdaymatch': nextrow[4],\
+                      'turnon': nextrow[5],\
+                      'turnoff': nextrow[6],\
+                      'hhcode': nextrow[7]}
     cursor.close()
     connection.close()
     return retval
 
-def set_light_schedule_detail(lightid, hhcode, lightcode, month, day, on_time, off_time, is_new):
+def set_light_schedule_detail(lightid, hhcode, lightcode, month, day, weekday, on_time, off_time, is_new):
     """create or update a new light schedule item"""
     connection = open_sql_connection()
     cursor = connection.cursor()
     if is_new == 'true':
         query_string = f"""
-INSERT INTO lightschedule (hhcode, lightcode, monthmatch, daymatch, turnon, turnoff)
-VALUES ('{hhcode}', '{lightcode}', '{month}', '{day}', '{on_time}', '{off_time}')"""
+INSERT INTO lightschedule (hhcode, lightcode, monthmatch, daymatch, weekdaymatch, turnon, turnoff)
+VALUES ('{hhcode}', '{lightcode}', '{month}', '{day}', '{weekday}', '{on_time}', '{off_time}')"""
     else:
         query_string = f"""
 UPDATE lightschedule
-SET hhcode='{hhcode}', lightcode='{lightcode}', monthmatch='{month}', daymatch='{day}', turnon='{on_time}', turnoff='{off_time}'
+SET hhcode='{hhcode}', lightcode='{lightcode}', monthmatch='{month}', daymatch='{day}', weekdaymatch='{weekday}', turnon='{on_time}', turnoff='{off_time}'
 WHERE id={lightid}"""
     response = "no error"
     try:

@@ -216,7 +216,7 @@ function showOneLightSchedule() {
             options = display.selectAll("option").data(data,function(d){return d.id;});
             options.enter().append("option")
                 .attr('value', function(d) {return d.id;})
-                .text(function(d){return "Month: "+d.Month+" Day: "+d.Day+" On: "+d.TurnOn+" Off: "+d.TurnOff;});
+                .text(function(d){return "Month: "+d.Month+" Day: "+d.Day+" Weekday: "+d.Weekday+" On: "+d.TurnOn+" Off: "+d.TurnOff;});
             display.attr("size", data.length<2?2:data.length);
             options.exit().remove();
             showScheduleItem();
@@ -237,6 +237,7 @@ function showScheduleItem() {
         d3.json('/getlightscheddetail/' + item).then(function(data) {
             d3.select('#MONTHMATCH').node().value = data['monthmatch'];
             d3.select('#DAYMATCH').node().value = data['daymatch'];
+            d3.select('#WEEKDAYMATCH').node().value = data['weekdaymatch'];
             d3.select('#TURNON').node().value = data['turnon'];
             d3.select('#TURNOFF').node().value = data['turnoff'];
             d3.select('#UPDATE').style('visibility','visible');
@@ -246,6 +247,7 @@ function showScheduleItem() {
     else {
         d3.select('#MONTHMATCH').node().value = '*';
         d3.select('#DAYMATCH').node().value = '*';
+        d3.select('#WEEKDAYMATCH').node().value = '*';
         d3.select('#TURNON').node().value = 'HHMM';
         d3.select('#TURNOFF').node().value = 'HHMM';
         d3.select('#UPDATE').style('visibility','hidden');
@@ -268,7 +270,7 @@ function showNewButton() {
 }
 
 function submitScheduleUpdate(newItem=false) {
-    d3.text('/setlightscheddetail',{method: 'post', body: 'id='+d3.select('#SCHEDLIST').node().value+'\nhhcode=I\nlightcode='+d3.select('#PICKALIGHT').node().value+'\nmonth='+d3.select('#MONTHMATCH').node().value+'\nday='+d3.select('#DAYMATCH').node().value+'\non_time='+d3.select('#TURNON').node().value+'\noff_time='+d3.select('#TURNOFF').node().value+'\nnew_item='+(newItem?'true':'false')+'\n'}).then(function(data) {
+    d3.text('/setlightscheddetail',{method: 'post', body: 'id='+d3.select('#SCHEDLIST').node().value+'\nhhcode=I\nlightcode='+d3.select('#PICKALIGHT').node().value+'\nmonth='+d3.select('#MONTHMATCH').node().value+'\nday='+d3.select('#DAYMATCH').node().value+'\nweekday='+d3.select('#WEEKDAYMATCH').node().value+'\non_time='+d3.select('#TURNON').node().value+'\noff_time='+d3.select('#TURNOFF').node().value+'\nnew_item='+(newItem?'true':'false')+'\n'}).then(function(data) {
         showOneLightSchedule();
         showScheduleItem();
        });
