@@ -162,7 +162,7 @@ def setscheddetail():
         #logit("requestobj {}".format(requestobj))
         #for key in requestobj:
             #logit("key: " + key + " val: " + requestobj[key]);
-    retval = lightctl.set_light_schedule_detail(id = requestobj['id'],
+    retval = lightctl.set_light_schedule_detail(lightid = requestobj['id'],
                                                 hhcode = requestobj['hhcode'],
                                                 lightcode = requestobj['lightcode'],
                                                 month = requestobj['month'],
